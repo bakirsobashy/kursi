@@ -21,8 +21,8 @@ describe('prepareDatabase', () => {
     await prepareDatabase({ seedDemoData: true });
     await prepareDatabase({ seedDemoData: true });
 
-    expect(await db.$count(users)).toBe(3);
-    expect(await db.$count(events)).toBe(5);
+    expect(await db.$count(users)).toBe(48);
+    expect(await db.$count(events)).toBe(8);
   });
 
   it('leaves the demo data out by default, since SEED_DEMO_DATA is unset', async () => {

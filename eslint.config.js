@@ -5,7 +5,7 @@ import prettier from 'eslint-config-prettier/flat';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/'] },
+  { ignores: ['dist/', 'coverage/', 'web/dist/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

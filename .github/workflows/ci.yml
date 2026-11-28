@@ -78,7 +78,7 @@ jobs:
           for file in init.js swagger-ui-bundle.js swagger-ui.css; do
             curl -fsS -o /dev/null "http://localhost:3000/docs/$file"
           done
-          jq -c '.paths["/api/v1/auth/login"].post.requestBody.content["application/json"].examples.alice.value' openapi.json |
+          jq -c '.paths["/api/v1/auth/login"].post.requestBody.content["application/json"].examples.sara.value' openapi.json |
             curl -fsS -H 'Content-Type: application/json' --data-binary @- http://localhost:3000/api/v1/auth/login |
             jq -e '.accessToken | length > 0'
       - name: /ready returns 503 once the database stops
@@ -110,16 +110,16 @@ jobs:
         run: |
           docker compose logs --no-color migrate | tee migrate.log
           test "$(docker inspect --format '{{.State.ExitCode}}' "$(docker compose ps --all --quiet migrate)")" = 0
-          grep -q 'Seed added 3 users, 5 events and 4 bookings' migrate.log
+          grep -q 'Seed added 48 users, 8 events and 126 bookings' migrate.log
       - name: /docs works, and the demo login from the docs logs in
         run: |
           curl -fsS http://localhost:3000/docs | grep -q '/docs/swagger-ui-bundle.js'
           curl -fsS http://localhost:3000/openapi.json -o openapi.json
-          token=$(jq -c '.paths["/api/v1/auth/login"].post.requestBody.content["application/json"].examples.alice.value' openapi.json |
+          token=$(jq -c '.paths["/api/v1/auth/login"].post.requestBody.content["application/json"].examples.sara.value' openapi.json |
             curl -fsS -H 'Content-Type: application/json' --data-binary @- http://localhost:3000/api/v1/auth/login |
             jq -er .accessToken)
-          curl -fsS -H "Authorization: Bearer $token" http://localhost:3000/api/v1/users/me | jq -e '.email == "alice@kursi.test"'
-          curl -fsS http://localhost:3000/api/v1/events | jq -e '.meta.total == 3'
+          curl -fsS -H "Authorization: Bearer $token" http://localhost:3000/api/v1/users/me | jq -e '.email == "sara@kursi.test"'
+          curl -fsS http://localhost:3000/api/v1/events | jq -e '.meta.total == 6'
       - name: The API runs as node, with no TypeScript sources, tests or dev tools
         run: |
           test "$(docker compose exec -T api whoami)" = node
@@ -155,6 +155,24 @@ jobs:
       - name: API log
         if: always()
         run: cat api.log || true
+
+  web:
+    name: Web app build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # Type-checks, then bundles into web/dist.
+      - run: npm run build
 
   docker:
     name: Docker image (${{ matrix.arch }})

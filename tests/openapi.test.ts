@@ -141,24 +141,34 @@ describe('the "Try it out" examples, on seeded demo data', () => {
     return found;
   };
 
-  it('logs in with the pre-filled demo account, and then works as it is', async () => {
-    const login = await api().post('/api/v1/auth/login').send(loginExamples.alice.value);
+  const loginWith = async (value: { email: string; password: string }) => {
+    const login = await api().post('/api/v1/auth/login').send(value);
     expect(login.status).toBe(200);
     const token = bearer(login.body.accessToken);
-
-    const call = (operationId: string) => {
+    return (operationId: string) => {
       const operation = find(operationId);
       return api()
         [operation.method as 'get' | 'post'](examplePath(operation))
         .set('Authorization', token);
     };
+  };
 
-    expect((await call('getMe')).body.email).toBe(loginExamples.alice.value.email);
-    expect((await call('getEvent')).body.title).toBe('TypeScript Workshop');
-    expect((await call('listAttendees')).body.meta.total).toBe(2);
+  it('logs in with the pre-filled demo account, and then works as it is', async () => {
+    const call = await loginWith(loginExamples.sara.value);
+
+    expect((await call('getMe')).body.email).toBe(loginExamples.sara.value.email);
+    expect((await call('getEvent')).body.title).toBe('Insulin pen masterclass');
     expect((await call('bookSeat')).status).toBe(201);
     expect((await call('bookSeat')).body.type).toMatch(/#already-booked$/);
     expect((await call('cancelBooking')).status).toBe(200);
+  });
+
+  it("shows the organizer's side with the Medvia events team", async () => {
+    const call = await loginWith(loginExamples.medvia.value);
+
+    // Seven seats from the seed, and Sara's from the test before.
+    expect((await call('listAttendees')).body.meta.total).toBe(8);
+    expect((await call('listMyEvents')).body.meta.total).toBe(8);
   });
 
   it('logs in with every demo account in the examples list', async () => {

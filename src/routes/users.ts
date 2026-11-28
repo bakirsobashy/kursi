@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { AppError } from '../lib/errors.js';
 import { authenticate, currentUser } from '../middleware/authenticate.js';
-import { pagination } from '../schemas/events.js';
+import { myEventsQuery, pagination } from '../schemas/events.js';
 import { listMyBookings } from '../services/bookings.js';
+import { listMyEvents } from '../services/events.js';
 import { findUserById, toUserResponse } from '../services/users.js';
 
 export const usersRouter = Router();
@@ -18,4 +19,8 @@ usersRouter.get('/me', authenticate, async (req, res) => {
 
 usersRouter.get('/me/bookings', authenticate, async (req, res) => {
   res.json(await listMyBookings(currentUser(req), pagination.parse(req.query)));
+});
+
+usersRouter.get('/me/events', authenticate, async (req, res) => {
+  res.json(await listMyEvents(currentUser(req), myEventsQuery.parse(req.query)));
 });
