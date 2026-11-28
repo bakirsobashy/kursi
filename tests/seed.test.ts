@@ -17,8 +17,8 @@ describe('seed', () => {
     secondRun = await seed();
   });
 
-  it('adds three users, five events and four bookings to an empty database', () => {
-    expect(firstRun).toEqual({ users: 3, events: 5, bookings: 4 });
+  it('adds the demo accounts, events and bookings to an empty database', () => {
+    expect(firstRun).toEqual({ users: 48, events: 8, bookings: 126 });
   });
 
   it('adds nothing when run a second time', () => {
@@ -30,10 +30,11 @@ describe('seed', () => {
       .select({ status: events.status, capacity: events.capacity, seatsBooked: events.seatsBooked })
       .from(events);
 
-    expect(rows.filter((e) => e.status === 'published')).toHaveLength(3);
+    expect(rows.filter((e) => e.status === 'published')).toHaveLength(6);
     expect(rows.filter((e) => e.status === 'draft')).toHaveLength(1);
     expect(rows.filter((e) => e.status === 'cancelled')).toHaveLength(1);
     expect(rows.some((e) => e.capacity - e.seatsBooked === 1)).toBe(true);
+    expect(rows.some((e) => e.status === 'published' && e.seatsBooked === e.capacity)).toBe(true);
   });
 
   it("keeps each event's seats_booked equal to its confirmed bookings", async () => {

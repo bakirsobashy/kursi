@@ -1,4 +1,4 @@
-import { DEMO_EMAILS, DEMO_IDS, DEMO_PASSWORD } from '../db/demo.js';
+import { DEMO_ATTENDEES, DEMO_EMAILS, DEMO_IDS, DEMO_PASSWORD } from '../db/demo.js';
 import type { LoginBody, RegisterBody, TokenResponse } from '../schemas/auth.js';
 import type { BookingResponse } from '../schemas/bookings.js';
 import type { AttendeeListResponse, EventResponse } from '../schemas/events.js';
@@ -23,18 +23,18 @@ const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString
 /** Shaped like a real access token, so it passes the schema, but it is signed with nothing. */
 const sampleAccessToken = [
   base64url({ alg: 'HS256', typ: 'JWT' }),
-  base64url({ role: 'user', sub: DEMO_IDS.alice, iss: 'kursi', aud: 'kursi-api' }),
+  base64url({ role: 'user', sub: DEMO_IDS.sara, iss: 'kursi', aud: 'kursi-api' }),
   'not-a-real-signature',
 ].join('.');
 
 export const loginExamples = {
-  alice: {
-    summary: 'Alice, who organizes the workshop and holds a booking',
-    value: { email: DEMO_EMAILS.alice, password: DEMO_PASSWORD },
+  sara: {
+    summary: 'Dr. Sara Kareem, a GP who books seats',
+    value: { email: DEMO_EMAILS.sara, password: DEMO_PASSWORD },
   },
-  bob: {
-    summary: 'Bob, who organizes the PostgreSQL intro and a draft',
-    value: { email: DEMO_EMAILS.bob, password: DEMO_PASSWORD },
+  medvia: {
+    summary: 'The Medvia events team, who organize every event and see the attendee lists',
+    value: { email: DEMO_EMAILS.medvia, password: DEMO_PASSWORD },
   },
   admin: {
     summary: 'The admin, who can manage every event',
@@ -43,23 +43,23 @@ export const loginExamples = {
 } satisfies Record<string, { summary: string; value: LoginBody }>;
 
 export const registerExample = {
-  email: 'sara@example.com',
+  email: 'zahra@example.com',
   password: 'a-long-password',
-  name: 'Sara Ahmed',
+  name: 'Dr. Zahra Ahmed',
 } satisfies RegisterBody;
 
 /** Request bodies carry times as text, before the schema turns them into dates. */
 export const newEventExample = {
-  title: 'Intro to Express 5',
-  description: 'Routing, async errors and middleware, with live coding.',
-  venue: 'Baghdad Tech Hub, Karrada',
+  title: 'Asthma in children: a case-based evening',
+  description: 'Three real cases, a short quiz and dinner. For paediatricians and GPs.',
+  venue: 'Grand Hall, Karrada',
   startsAt: daysFromNow(40, 15),
   endsAt: daysFromNow(40, 17),
   capacity: 60,
 };
 
 export const eventChangesExample = {
-  venue: 'Room 3, Baghdad Tech Hub',
+  venue: 'Room 3, Medvia Training Center, Karrada',
   capacity: 10,
 };
 
@@ -70,39 +70,40 @@ export const tokenExample = {
 } satisfies TokenResponse;
 
 export const userExample = {
-  id: DEMO_IDS.alice,
-  email: DEMO_EMAILS.alice,
-  name: 'Alice Organizer',
+  id: DEMO_IDS.sara,
+  email: DEMO_EMAILS.sara,
+  name: 'Dr. Sara Kareem',
   role: 'user',
   createdAt: '2026-10-01T09:00:00.000Z',
 } satisfies UserResponse;
 
 export const eventExample = {
-  id: DEMO_IDS.workshop,
-  organizerId: DEMO_IDS.alice,
-  title: 'TypeScript Workshop',
-  description: 'A hands-on afternoon of strict TypeScript. Bring a laptop.',
-  venue: 'Room 2, Baghdad Tech Hub',
-  startsAt: '2026-11-18T13:00:00.000Z',
-  endsAt: '2026-11-18T17:00:00.000Z',
-  capacity: 3,
-  seatsBooked: 2,
+  id: DEMO_IDS.masterclass,
+  organizerId: DEMO_IDS.medvia,
+  title: 'Insulin pen masterclass',
+  description:
+    'A small, hands-on group on starting and adjusting insulin with our new pen. For doctors, pharmacists and diabetes nurses. 3 CME hours.',
+  venue: 'Room 2, Medvia Training Center, Karrada',
+  startsAt: '2026-12-19T14:00:00.000Z',
+  endsAt: '2026-12-19T17:00:00.000Z',
+  capacity: 8,
+  seatsBooked: 7,
   seatsLeft: 1,
   status: 'published',
   createdAt: '2026-10-01T09:00:00.000Z',
 } satisfies EventResponse;
 
 export const bookingExample = {
-  id: DEMO_IDS.aliceAtPostgres,
+  id: DEMO_IDS.saraAtWebinar,
   status: 'confirmed',
   createdAt: '2026-10-01T09:00:00.000Z',
   cancelledAt: null,
   event: {
-    id: DEMO_IDS.postgres,
-    title: 'Intro to PostgreSQL',
+    id: DEMO_IDS.webinar,
+    title: 'Antibiotic stewardship webinar',
     venue: 'Online',
-    startsAt: '2026-11-27T17:00:00.000Z',
-    endsAt: '2026-11-27T19:00:00.000Z',
+    startsAt: '2026-12-28T17:00:00.000Z',
+    endsAt: '2026-12-28T19:00:00.000Z',
     status: 'published',
   },
 } satisfies BookingResponse;
@@ -110,17 +111,17 @@ export const bookingExample = {
 export const attendeeListExample = {
   data: [
     {
-      bookingId: DEMO_IDS.bobAtWorkshop,
+      // The first attendee's seat at the masterclass, as the seed books it.
+      bookingId: '0199a3c2-0000-7000-8000-000000001048',
       bookedAt: '2026-10-01T09:00:00.000Z',
-      user: { id: DEMO_IDS.bob, name: 'Bob Organizer', email: DEMO_EMAILS.bob },
-    },
-    {
-      bookingId: DEMO_IDS.adminAtWorkshop,
-      bookedAt: '2026-10-01T09:00:00.000Z',
-      user: { id: DEMO_IDS.admin, name: 'Kursi Admin', email: DEMO_EMAILS.admin },
+      user: {
+        id: DEMO_ATTENDEES[0]!.id,
+        name: DEMO_ATTENDEES[0]!.name,
+        email: DEMO_ATTENDEES[0]!.email,
+      },
     },
   ],
-  meta: { page: 1, limit: 20, total: 2 },
+  meta: { page: 1, limit: 20, total: 1 },
 } satisfies AttendeeListResponse;
 
 const page = (total: number) => ({ page: 1, limit: 20, total });

@@ -4,9 +4,9 @@ A REST API for booking seats at events that never sells more seats than an event
 
 [![CI](https://github.com/bakirsobashy/kursi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bakirsobashy/kursi/actions/workflows/ci.yml)
 
-<img src="docs/images/try-it.gif" alt="Swagger UI: logging in as a demo user, booking the last seat at a workshop, then trying again and getting 409 Already booked" width="760">
+<img src="docs/images/try-it.gif" alt="Swagger UI: logging in as a demo user, booking the last seat at the insulin pen masterclass, then trying again and getting 409 Already booked" width="760">
 
-_The interactive docs at `/docs`: log in with the pre-filled demo account, book the workshop's last seat, then try again._
+_The interactive docs at `/docs`: log in with the pre-filled demo account, book the masterclass's last seat, then try again._
 
 The same concurrency test, before and after the fix. 50 people book a 10-seat event at once:
 
@@ -55,19 +55,21 @@ docker compose up --build
 
 Open **http://localhost:3000/docs**. Compose starts PostgreSQL, applies the migrations, adds the demo data, and starts the API once the database is ready.
 
-On the docs page, press **Execute** on **Log in**: it's pre-filled with Alice's account, and the page then authorizes every other request for you. All three demo accounts use the password `demo-password`:
+The demo data is a made-up drug company, Medvia Pharma, and its scientific events for doctors and pharmacists: a product launch, workshops, CME sessions and webinars. On the docs page, press **Execute** on **Log in**: it's pre-filled with Dr. Sara's account, and the page then authorizes every other request for you. The demo accounts all use the password `demo-password`:
 
-| Account            | Role  | Demo data                                                                                          |
-| ------------------ | ----- | -------------------------------------------------------------------------------------------------- |
-| `alice@kursi.test` | user  | Organizes the TypeScript Workshop (3 seats, 2 booked) and a meetup; booked on the PostgreSQL intro |
-| `bob@kursi.test`   | user  | Organizes the PostgreSQL intro and a draft that only he and the admin can see                      |
-| `admin@kursi.test` | admin | Can manage every event                                                                             |
+| Account             | Role  | Demo data                                                                                    |
+| ------------------- | ----- | -------------------------------------------------------------------------------------------- |
+| `sara@kursi.test`   | user  | Dr. Sara Kareem, a GP: booked on the launch evening and the antibiotic webinar               |
+| `events@kursi.test` | user  | The Medvia events team: organizes every event, including a draft only they and the admin see |
+| `admin@kursi.test`  | admin | Can manage every event                                                                       |
 
-From a terminal instead (with `jq`), log in and book the workshop's last seat:
+45 more made-up doctors, pharmacists and nurses fill the other seats. The insulin pen masterclass has one seat left, and the inhaler workshop is sold out.
+
+From a terminal instead (with `jq`), log in and book the masterclass's last seat:
 
 ```sh
 TOKEN=$(curl -s http://localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"alice@kursi.test","password":"demo-password"}' | jq -r .accessToken)
+  -d '{"email":"sara@kursi.test","password":"demo-password"}' | jq -r .accessToken)
 curl -s -X POST http://localhost:3000/api/v1/events/0199a3c2-0000-7000-8000-000000000102/bookings \
   -H "Authorization: Bearer $TOKEN" | jq
 ```
@@ -145,7 +147,7 @@ src/
   middleware/   authentication, rate limits, request logging, errors
   db/           Drizzle schema, migrations runner, demo seed
   docs/         the OpenAPI document and its examples
-tests/          242 tests against a real PostgreSQL
+tests/          249 tests against a real PostgreSQL
 docs/           problem types, deployment notes, decision log
 ```
 
@@ -161,6 +163,7 @@ Every endpoint, with its parameters, examples and possible errors, is in the int
 | `POST /api/v1/auth/logout`          | refresh cookie      | End the session                                       |
 | `GET /api/v1/users/me`              | logged in           | Your account                                          |
 | `GET /api/v1/users/me/bookings`     | logged in           | Your bookings, newest first                           |
+| `GET /api/v1/users/me/events`       | logged in           | The events you organize, drafts included              |
 | `GET /api/v1/events`                | anyone              | Upcoming published events, with search and date range |
 | `POST /api/v1/events`               | logged in           | Create an event, as a draft                           |
 | `GET /api/v1/events/{id}`           | anyone              | One event; a draft only for its organizer and admins  |
@@ -177,7 +180,7 @@ Every endpoint, with its parameters, examples and possible errors, is in the int
 
 ```sh
 npm ci
-npm test               # 242 tests, under a minute
+npm test               # 249 tests, under a minute
 npm run test:coverage  # with a coverage report in coverage/
 ```
 
