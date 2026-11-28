@@ -76,6 +76,26 @@ curl -s -X POST http://localhost:3000/api/v1/events/0199a3c2-0000-7000-8000-0000
 
 Stop with Ctrl+C. `docker compose down --volumes` also deletes the data.
 
+## Web app
+
+[`web/`](web) is a React front end for the API. People browse and search the events, book and cancel seats, and see their bookings; organizers create, publish and cancel events and see who is coming. It is built with React 19, React Router and Vite, in TypeScript.
+
+<img src="docs/images/web-app.png" alt="The web app's event page: the insulin pen masterclass, with seven of its eight seats taken and a Book this seat button" width="760">
+
+With the API running on port 3000 (see [Development](#development)):
+
+```sh
+cd web
+npm ci
+npm run dev            # http://localhost:5173
+```
+
+The log-in page fills in the demo accounts for you.
+
+- **One origin.** The app calls `/api` on its own origin, and Vite forwards it to the API, so the refresh cookie (SameSite=Strict, sent to `/api/v1/auth` only) works as it will in production. A host that serves the built app must forward `/api/v1` to the API the same way. `KURSI_BASE` sets the path the app is served from, such as `/kursi/`.
+- **Tokens.** The access token stays in memory and a reload gets a new one from the cookie. A 401 triggers one refresh and a retry, and refreshes that start together share one request, because the API ends the session when an old refresh token comes back.
+- **Times** are shown in Baghdad time (UTC+3), and the event form sends them with a `+03:00` offset.
+
 ## Architecture
 
 Routes stay thin: they parse input with Zod and send responses. Services hold the rules and the SQL. A test fails if a route imports the database or a service touches `req` or `res`.
@@ -148,6 +168,7 @@ src/
   db/           Drizzle schema, migrations runner, demo seed
   docs/         the OpenAPI document and its examples
 tests/          249 tests against a real PostgreSQL
+web/            the React front end
 docs/           problem types, deployment notes, decision log
 ```
 
@@ -189,7 +210,7 @@ The tests run against a real PostgreSQL 18, never mocks: Testcontainers starts a
 - **The concurrency test** sends 50 booking requests from 50 different people at a 10-seat event, all before awaiting any response. It passes only if exactly 10 succeed, 40 get "sold out", and the database holds 10 confirmed bookings with a counter of 10. It runs 20 times, since a race that passes once might just have been lucky. A second test races 10 cancellations against 20 new bookings and checks that nothing deadlocks and the counter still matches.
 - **Lock tests** hold a row lock from a second connection and watch `pg_stat_activity` until the request is waiting for it. They prove that cancelling locks the event before the booking, the order every write follows, which rules out deadlocks; that two simultaneous cancels free the seat only once; and that two refreshes with the same token can't both succeed.
 - **The contract check** sends every response the tests get through the OpenAPI document. A status, field, header or error type the docs don't describe fails the test that caused it.
-- **CI** runs on every pull request, and all four checks must pass before a merge: lint, format, types and tests; the developer setup and the full Docker Compose stack; and the Docker image built and started on amd64 and on arm64.
+- **CI** runs on every pull request, and all four checks must pass before a merge: lint, format, types and tests; the developer setup and the full Docker Compose stack; and the Docker image built and started on amd64 and on arm64. It also type-checks and builds the web app.
 
 ## Development
 
