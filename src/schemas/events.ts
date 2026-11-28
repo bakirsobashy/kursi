@@ -73,6 +73,13 @@ export const pagination = z.object({
     .meta({ description: 'Items per page.' }),
 });
 
+export const myEventsQuery = pagination.extend({
+  status: z
+    .enum(eventStatus.enumValues, { error: 'must be draft, published or cancelled' })
+    .optional()
+    .meta({ description: 'Only events with this status.' }),
+});
+
 export const listEventsQuery = pagination
   .extend({
     from: dateTime
@@ -131,3 +138,4 @@ export type CreateEventBody = z.infer<typeof createEventBody>;
 export type UpdateEventBody = z.infer<typeof updateEventBody>;
 export type Pagination = z.infer<typeof pagination>;
 export type ListEventsQuery = z.infer<typeof listEventsQuery>;
+export type MyEventsQuery = z.infer<typeof myEventsQuery>;

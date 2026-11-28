@@ -23,6 +23,7 @@ import {
   eventParams,
   eventResponse,
   listEventsQuery,
+  myEventsQuery,
   pagination,
   updateEventBody,
 } from '../schemas/events.js';
@@ -245,8 +246,8 @@ function endpoint(method: Method, path: string, spec: Endpoint) {
 
 // --- The API ----------------------------------------------------------------------------------
 
-const eventIdParams = withExampleId(eventParams, DEMO_IDS.workshop);
-const bookingIdParams = withExampleId(bookingParams, DEMO_IDS.aliceAtPostgres);
+const eventIdParams = withExampleId(eventParams, DEMO_IDS.masterclass);
+const bookingIdParams = withExampleId(bookingParams, DEMO_IDS.saraAtWebinar);
 
 const endpoints = [
   endpoint('post', '/api/v1/auth/register', {
@@ -346,6 +347,22 @@ const endpoints = [
       200: {
         description: 'One page of your bookings.',
         content: json(bookingListResponse, examples.bookingListExample),
+      },
+    },
+  }),
+
+  endpoint('get', '/api/v1/users/me/events', {
+    operationId: 'listMyEvents',
+    tags: ['Users'],
+    summary: 'List the events I organize',
+    description:
+      'Drafts, published and cancelled events, past ones too, by start time. The only list that shows your drafts.',
+    auth: 'required',
+    query: myEventsQuery,
+    responses: {
+      200: {
+        description: 'One page of your events.',
+        content: json(eventListResponse, examples.eventListExample),
       },
     },
   }),
@@ -565,8 +582,10 @@ Book seats at events. Organizers publish events with a fixed number of seats, an
 ## Try it on this page
 
 1. Seed the demo data: \`npm run db:seed\`.
-2. Open **Log in** below and press **Execute**. It is pre-filled with Alice's demo account: \`${DEMO_EMAILS.alice}\` / \`${DEMO_PASSWORD}\`.
-3. This page puts the access token into **Authorize** for you. Every request below is pre-filled with demo data, such as the TypeScript Workshop Alice organizes (one seat left) and her booking for the PostgreSQL intro.
+2. Open **Log in** below and press **Execute**. It is pre-filled with the account of Dr. Sara Kareem, a GP: \`${DEMO_EMAILS.sara}\` / \`${DEMO_PASSWORD}\`.
+3. This page puts the access token into **Authorize** for you. Every request below is pre-filled with demo data, such as the insulin pen masterclass (one seat left) and Sara's booking for the antibiotic stewardship webinar. To see an attendee list, log in again as the Medvia events team, from the **Examples** list.
+
+The demo data is a made-up drug company, Medvia Pharma, and its events for doctors and pharmacists.
 
 Access tokens last 15 minutes. **Get a new access token** uses the refresh cookie that login set, and this page picks up the new token too.
 

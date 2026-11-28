@@ -11,6 +11,7 @@ import {
   type EventListResponse,
   type EventResponse,
   type ListEventsQuery,
+  type MyEventsQuery,
   type Pagination,
   type UpdateEventBody,
 } from '../schemas/events.js';
@@ -178,6 +179,33 @@ export async function listEvents({
       .from(events)
       .where(where)
       // id breaks ties, so pages never repeat or skip events that start at the same time.
+      .orderBy(asc(events.startsAt), asc(events.id))
+      .limit(limit)
+      .offset((page - 1) * limit),
+    db.$count(events, where),
+  ]);
+
+  return { data: rows.map(toEventResponse), meta: { page, limit, total } };
+}
+
+/**
+ * The events the user organizes, in every status and past ones too, by start time. It is how
+ * an organizer finds their drafts, which no other list shows.
+ */
+export async function listMyEvents(
+  user: AuthUser,
+  { page, limit, status }: MyEventsQuery,
+): Promise<EventListResponse> {
+  const where = and(
+    eq(events.organizerId, user.id),
+    status ? eq(events.status, status) : undefined,
+  );
+
+  const [rows, total] = await Promise.all([
+    db
+      .select()
+      .from(events)
+      .where(where)
       .orderBy(asc(events.startsAt), asc(events.id))
       .limit(limit)
       .offset((page - 1) * limit),
